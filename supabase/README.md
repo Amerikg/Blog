@@ -1,7 +1,8 @@
 # Base para el panel de lecturas
 
-**Estado: implementación parcial; el panel permite administrar lecturas y reseñas,
-pero las reseñas aún no están conectadas a las vistas públicas.**
+**Estado: el panel administra lecturas y reseñas; las vistas públicas consultan
+las reseñas publicadas en cada visita.** La versión dinámica requiere un primer
+despliegue en Netlify con las variables públicas configuradas.
 La migración inicial se aplicó al proyecto de este blog y la usuaria
 ejecutó `verify_foundation.sql` correctamente. No cambia, importa ni elimina
 los Markdown o las lecturas locales existentes. Los nuevos scripts de Storage
@@ -54,8 +55,9 @@ debe validar el contenido y gestionar archivos que ya no se utilicen. Verificar
 la configuración SQL no sustituye las pruebas reales de subida y descarga con
 sesiones anónimas, administradora y otra cuenta.
 
-Las portadas subidas permanecerán privadas. Todavía no existe el mecanismo para
-exponer las de reseñas publicadas; debe implementarse al conectar el sitio público.
+Las portadas subidas permanecen en un bucket privado. El sitio descarga con la
+clave anónima únicamente imágenes asociadas a reseñas publicadas y vuelve a
+comprobar esa asociación en cada solicitud.
 Las portadas de lecturas actuales se pueden consultar públicamente mientras
 estén asociadas a una lectura activa, mediante la política de la migración de
 lecturas actuales. Una imagen ya descargada o almacenada en caché puede persistir
@@ -124,26 +126,37 @@ el contenido en el campo para que pueda revisarse manualmente. El respaldo
 `original_source` de las cinco reseñas importadas no se modifica.
 
 Las imágenes de contexto se guardan en `extra_frontmatter.context_images`; los
-archivos se suben al bucket privado `blog-covers`. Su publicación y acceso público
-deben implementarse al conectar el sitio público; no basta con guardar la reseña.
-La vista previa privada muestra texto sin interpretar Markdown ni HTML. La
+archivos se suben al bucket privado `blog-covers`. Las imágenes asociadas a
+reseñas publicadas se muestran mediante una ruta del servidor, sujeta a la
+política de Storage. La vista previa muestra el contenido del editor visual. La
 edición comprueba la última actualización para evitar sobrescribir cambios de
 otra sesión. Las imágenes sustituidas o eliminadas pueden quedar sin uso en
 Storage y requieren revisión y limpieza manual.
 
-Esta etapa no permite publicar. Las cinco reseñas Markdown existentes se
+El panel permite publicar y retirar reseñas. Las cinco reseñas Markdown existentes se
 importaron como borradores mediante `import_existing_reviews.sql` y se verificaron
 con `verify_import_existing_reviews.sql`; sus originales se conservan en
 `src/data/legacy-reviews/`, fuera de las rutas públicas de Astro.
 No ejecutes la importación nuevamente: se detiene si encuentra una colisión.
-Si ya hay reseñas publicadas en la base, sus cambios pueden consultarse mediante
-la API pública. Las páginas, el RSS y los índices todavía no están conectados a
-Supabase y no muestran esos borradores. En la compilación actual, sus antiguas
-rutas dejan de generarse; para restablecerlas al publicar habrá que conectar la
-integración pública. Las versiones ya desplegadas, los despliegues anteriores y
-las cachés pueden seguir mostrando las reseñas hasta su actualización.
+Las páginas, los índices y el RSS consultan la función pública en cada solicitud,
+sin exponer borradores. Las rutas antiguas vuelven a estar disponibles cuando se
+publican sus reseñas. Los despliegues anteriores y las copias ya descargadas
+pueden seguir mostrando contenido retirado.
 
 ## Trabajo pendiente antes de usarlo
+
+Para preparar la fuente pública, ejecuta una sola vez
+`migrations/20261126100000_published_reviews_feed.sql` y después
+`verify_published_reviews_feed.sql`. La función devuelve únicamente reseñas
+publicadas y los campos necesarios para el sitio, sin incluir el respaldo
+`original_source` ni el resto de `extra_frontmatter`. La verificación usa datos
+temporales y termina con `rollback`. Esta consulta no cambia los permisos
+existentes de acceso directo a la tabla.
+
+Ejecuta una sola vez `migrations/20261126110000_published_reviews_actions.sql`
+después de la fuente pública y verifica con `verify_published_reviews_actions.sql`.
+Esta migración agrega la función administrativa para publicar o retirar y la
+política de descarga de imágenes de reseñas publicadas.
 
 1. Verificar la gestión de reseñas con la cuenta real y los permisos con usuarios
    anónimos y otro usuario autenticado, incluyendo llamadas directas a la API,
@@ -151,30 +164,23 @@ las cachés pueden seguir mostrando las reseñas hasta su actualización.
 2. Completar la integración de Storage: validar el contenido real de imágenes,
    usar nombres seguros, gestionar archivos no utilizados y habilitar acceso
    público únicamente cuando corresponda. No confiar solo en la extensión o MIME.
-3. Al conectar la publicación, restablecer las rutas originales
-   `/posts/post-1` a `/posts/post-5` de las reseñas importadas, sin exponer
-   borradores y sin perder metadatos ni contenido.
-4. Conectar **todas** las vistas públicas, filtros, tags, años, autores,
-   estadísticas y RSS a la misma fuente de reseñas publicadas, y generar rutas
-   para nuevas reseñas. En el estado actual todo sigue usando los Markdown
-   locales: publicar en la tabla no actualizará el sitio.
-5. El Markdown actual contiene HTML. Conservar el original para edición, pero
-   sanitizar el HTML *después* de renderizarlo con una lista permitida y validar
-   URL y atributos antes de mostrarlo; bloquear scripts, eventos, estilos y
-   protocolos peligrosos. La salida sanitizada podría no verse idéntica al
-   HTML original. No insertar Markdown/HTML sin sanitizar en el DOM.
+3. Comprobar la descarga de imágenes reales de reseñas publicadas y borradores
+   con sesiones anónimas y administrativas, y revisar las demás políticas del bucket.
 
-## Limitación de Astro estático
+## Publicación dinámica en Netlify
 
-Netlify sirve archivos generados, no consulta automáticamente Supabase en cada
-visita. Una opción compatible es consultar únicamente publicaciones durante
-cada build y disparar un nuevo deploy tras publicar, editar o retirar una
-reseña. El disparador debe protegerse en un componente de confianza, no en el
-navegador. Un build fallido o en curso deja publicada la versión anterior:
-retirar una publicación **no la oculta inmediatamente**, y también pueden
-persistir copias en cachés o deploys antiguos. Para retirada inmediata se
-requiere otra arquitectura de entrega dinámica y tratamiento de cachés. Nunca
-se deben incluir borradores en los archivos generados, RSS ni índices públicos.
+Astro utiliza el adaptador de Netlify y consulta la fuente pública por solicitud.
+Configura `PUBLIC_SUPABASE_URL` y `PUBLIC_SUPABASE_ANON_KEY` en Netlify y despliega
+esta versión una vez; no hace falta un deploy hook ni `PUBLIC_PUBLISHED_REVIEWS_ENABLED`.
+Al publicar, editar o retirar, los cambios aparecen al recargar las páginas y el
+RSS. Las respuestas dinámicas usan `Cache-Control: no-store`; no se pueden revocar
+copias ya descargadas, otros cachés o despliegues antiguos. Si Supabase no responde,
+las páginas que dependen de la consulta devuelven un error en lugar de datos vacíos.
+Las funciones dinámicas cuentan para los límites y consumo de Netlify.
+
+En entornos con certificados corporativos, Node debe confiar en la autoridad
+certificadora correspondiente (por ejemplo, con `NODE_EXTRA_CA_CERTS` apuntando
+a un archivo PEM confiable). No desactives la verificación TLS.
 
 La usuaria confirmó que aplicó las políticas de Storage y ejecutó la
 verificación de configuración correctamente. Siguen pendientes las pruebas

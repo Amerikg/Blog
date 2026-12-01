@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
-import { allPosts } from '../utils/posts.js';
+import { getPosts } from '../utils/posts.js';
+const { allPosts } = await getPosts();
 const { frontmatter } = Astro.props;
 const authorSuffix = ` - ${frontmatter.bookAuthor}`;
 const bookTitle = frontmatter.bookAuthor && frontmatter.title.endsWith(authorSuffix)

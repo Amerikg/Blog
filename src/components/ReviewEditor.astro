@@ -20,8 +20,28 @@
     <label>O subir una portada <input name="coverFile" type="file" accept="image/jpeg,image/png,image/webp" /></label>
     <p class="reading-help">JPEG, PNG o WebP; máximo 5 MiB. Si subes un archivo, sustituye al enlace o portada anterior.</p>
     <label class="review-checkbox"><input type="checkbox" name="removeCover" /> Quitar la portada</label>
-    <label>Opinión personal <textarea name="opinion" rows="12"></textarea></label>
-    <p class="reading-help">Puedes escribir texto y Markdown. La vista previa muestra el texto sin interpretar su formato.</p>
+    <p class="review-opinion-label" id="review-opinion-label">Opinión personal</p>
+    <div class="review-formatting" role="group" aria-label="Formato de la opinión">
+      <button type="button" data-review-format="bold" aria-label="Negrita" title="Negrita"><strong>N</strong></button>
+      <button type="button" data-review-format="italic" aria-label="Cursiva" title="Cursiva"><em>C</em></button>
+      <button type="button" data-review-format="bullets" aria-label="Lista con viñetas" title="Lista con viñetas">• Lista</button>
+      <button type="button" data-review-format="numbered" aria-label="Lista numerada" title="Lista numerada">1. Lista</button>
+      <details class="review-emoji">
+        <summary aria-label="Elegir emoji" title="Elegir emoji">😊</summary>
+        <div class="review-emoji-options" role="group" aria-label="Emojis">
+          <button type="button" data-review-emoji="❤️" aria-label="Corazón">❤️</button>
+          <button type="button" data-review-emoji="😍" aria-label="Enamorado">😍</button>
+          <button type="button" data-review-emoji="😊" aria-label="Sonrisa">😊</button>
+          <button type="button" data-review-emoji="🥹" aria-label="Emoción">🥹</button>
+          <button type="button" data-review-emoji="😭" aria-label="Llorando">😭</button>
+          <button type="button" data-review-emoji="✨" aria-label="Destellos">✨</button>
+          <button type="button" data-review-emoji="⭐" aria-label="Estrella">⭐</button>
+          <button type="button" data-review-emoji="📚" aria-label="Libros">📚</button>
+        </div>
+      </details>
+    </div>
+    <div id="review-opinion" class="review-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="review-opinion-label" aria-describedby="review-opinion-help"></div>
+    <p class="reading-help" id="review-opinion-help">Escribe directamente y usa los botones para dar formato o agregar emojis.</p>
     <fieldset class="review-images">
       <legend>Imágenes de contexto</legend>
       <p class="reading-help">Agrega enlaces o imágenes JPEG, PNG o WebP de hasta 5 MiB. No reemplazan la portada.</p>
@@ -38,11 +58,17 @@
   <section class="review-preview" data-review-preview hidden aria-labelledby="review-preview-heading">
     <p class="eyebrow">Vista previa privada</p>
     <h3 id="review-preview-heading">Así se verá tu reseña</h3>
-    <p class="reading-help">El texto se muestra sin interpretar Markdown ni HTML. El diseño público definitivo estará disponible al conectar la publicación.</p>
+    <p class="reading-help">El texto fluye alrededor de las imágenes de contexto, que alternan de lado. La portada del libro no forma parte de esta composición.</p>
     <article class="preview-article">
-      <header><p class="eyebrow" data-preview-genre></p><h4 data-preview-title></h4><p data-preview-author></p></header>
-      <div class="preview-cover" data-preview-cover></div>
-      <div class="preview-content"><p class="preview-description" data-preview-description></p><p class="preview-opinion" data-preview-opinion></p><div class="preview-images" data-preview-images></div></div>
+      <header class="preview-heading">
+        <p class="eyebrow" data-preview-genre></p>
+        <h4 data-preview-title></h4>
+        <p class="preview-author" data-preview-author></p>
+      </header>
+      <div class="preview-content">
+        <p class="preview-description" data-preview-description></p>
+        <div class="preview-story" data-preview-story></div>
+      </div>
     </article>
   </section>
 </section>

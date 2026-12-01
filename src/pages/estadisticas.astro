@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { allPosts, allYears } from '../utils/posts.js';
+import { getPosts } from '../utils/posts.js';
+const { allPosts, allYears } = await getPosts();
 const genres = [...new Set(allPosts.map((post) => post.frontmatter.genre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 const authors = [...new Set(allPosts.map((post) => post.frontmatter.bookAuthor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 ---

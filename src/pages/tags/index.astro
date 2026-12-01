@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { allTags } from '../../utils/posts.js';
+import { getPosts } from '../../utils/posts.js';
+const { allTags } = await getPosts();
 ---
 <BaseLayout pageTitle="Géneros | Amerik's Reading Corner">
   <section class="inner-page">

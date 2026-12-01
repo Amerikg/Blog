@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPosts } from '../../utils/posts.js';
+import { renderReview, reviewImage } from '../../utils/review-render.js';
+
+const { allPosts } = await getPosts();
+const post = allPosts.find((item) => item.url === `/posts/${Astro.params.slug}`);
+if (!post) return new Response('Reseña no encontrada', { status: 404 });
+const frontmatter = post.frontmatter;
+const bodyHtml = typeof post.bodyMarkdown === 'string' ? renderReview(post.bodyMarkdown) : '';
+const contextImages = Array.isArray(post.contextImages)
+  ? post.contextImages.map(reviewImage)
+  : [];
+const cover = frontmatter.coverUrl || frontmatter.coverPath
+  ? reviewImage({ url: frontmatter.coverUrl, path: frontmatter.coverPath, alt: frontmatter.coverAlt || `Portada de ${frontmatter.title}` })
+  : null;
+const formatDate = (date) => date
+  ? new Date(date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
+  : null;
+const scores = [
+  { label: 'Estrellas', value: frontmatter.rating, path: 'M12 3 14.8 8.7 21 9.6 16.5 14 17.6 20.2 12 17.3 6.4 20.2 7.5 14 3 9.6 9.2 8.7Z' },
+  { label: 'Lágrimas', value: frontmatter.tears, path: 'M12 3 C9 7 6.5 10.5 6.5 14.5 a5.5 5.5 0 0 0 11 0 C17.5 10.5 15 7 12 3Z' },
+  { label: 'Picante', value: frontmatter.spice, path: 'M12 3 C13 7 10 8 10 11 C9 10 8.5 9 8.5 8 C6 10 5 12.5 5.5 15.5 a6.5 6.5 0 0 0 13 0 C18.5 10.5 15 8 12 3Z' },
+];
+---
+<BaseLayout pageTitle={`${frontmatter.title} | Amerik's Reading Corner`}>
+  <article class="review-page">
+    <header class="review-hero">
+      <div class="review-hero-copy">
+        <a class="eyebrow back-link" href="/blog">← &nbsp; Volver a reseñas</a>
+        <div>
+          <p class="eyebrow">Reseña · {frontmatter.genre}</p>
+          <h1>{frontmatter.title}</h1>
+          {frontmatter.bookAuthor && <p class="review-author">de {frontmatter.bookAuthor}</p>}
+        </div>
+        {frontmatter.rating != null && (
+          <div class="review-rating">
+            <span class="stat-label">Calificación</span>
+            <span class="rating-stars" aria-hidden="true">{Array.from({ length: 5 }, (_, index) => <span class:list={{ filled: index < frontmatter.rating }}>★</span>)}</span>
+            <span>{frontmatter.rating} de 5</span>
+          </div>
+        )}
+      </div>
+      <div class="review-cover-stage rose">
+        {cover
+          ? <img src={cover.url || `/api/review-image/${cover.path.slice('covers/'.length)}`} alt={cover.alt} />
+          : <div class="review-cover-art"><div class="review-cover-inner"><p class="review-cover-genre">{frontmatter.genre}</p><div><h2>{frontmatter.title}</h2><p>{frontmatter.bookAuthor}</p></div></div></div>}
+      </div>
+    </header>
+    <div class="review-body">
+      <aside class="emotional-map">
+        <p class="stat-label">Mapa emocional</p>
+        <dl class="emotional-scores">
+          {scores.map(({ label, value, path }) => (
+            <div class="emotional-score">
+              <dt>{label}</dt>
+              <dd>
+                <span class="emotional-icons" role="img" aria-label={value != null ? `${value} de 5` : 'Sin registrar'}>
+                  {Array.from({ length: 5 }, (_, index) => (
+                    <svg class:list={{ filled: value != null && index < value }} aria-hidden="true" viewBox="0 0 24 24"><path d={path} stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" /></svg>
+                  ))}
+                </span>
+                {value == null && <span class="score-unavailable">Sin registrar</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <dl class="reading-dates">
+          {frontmatter.readStart && <div><dt>Inicio</dt><dd>{formatDate(frontmatter.readStart)}</dd></div>}
+          {frontmatter.readEnd && <div><dt>Finalización</dt><dd>{formatDate(frontmatter.readEnd)}</dd></div>}
+        </dl>
+      </aside>
+      <div class="review-story">
+        {frontmatter.description && <p class="review-lede">{frontmatter.description}</p>}
+        <div class="review-story-content">
+          {contextImages.map((image, index) => (
+            <figure class:list={['review-context-image', index % 2 === 1 && 'review-context-image-left']}>
+              <img src={image.url || `/api/review-image/${image.path.slice('covers/'.length)}`} alt={image.alt} />
+            </figure>
+          ))}
+          {bodyHtml
+            ? <div class="review-content" set:html={bodyHtml}></div>
+            : <div class="review-content"><p>Esta reseña todavía no tiene contenido.</p></div>}
+        </div>
+        <div class="review-byline"><div><span class="stat-label">Reseña por</span><span>{frontmatter.author}</span></div><a class="text-link" href="/blog">Ver más reseñas →</a></div>
+      </div>
+    </div>
+  </article>
+</BaseLayout>

@@ -1,16 +1,14 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import BlogPost from '../../components/BlogPost.astro';
-import { allPosts, allYears } from '../../utils/posts.js';
+import { getPosts } from '../../utils/posts.js';
 
-export function getStaticPaths() {
-  return allYears.map((year) => ({
-    params: { year: String(year) },
-    props: { year, posts: allPosts.filter((post) => new Date(post.frontmatter.pubDate).getUTCFullYear() === year) }
-  }));
+const { allPosts, allYears } = await getPosts();
+const year = Number(Astro.params.year);
+if (!allYears.includes(year) || String(year) !== Astro.params.year) {
+  return new Response('Página no encontrada', { status: 404 });
 }
-
-const { year, posts } = Astro.props;
+const posts = allPosts.filter((post) => new Date(post.frontmatter.pubDate).getUTCFullYear() === year);
 const pageTitle = `Lecturas ${year} | Amerik's Reading Corner`;
 ---
 <BaseLayout pageTitle={pageTitle}>
@@ -22,7 +20,7 @@ const pageTitle = `Lecturas ${year} | Amerik's Reading Corner`;
   </header>
   <ul class="review-grid">
     {posts.map((post, index) => (
-      <BlogPost url={post.url} title={post.frontmatter.title} pubDate={post.frontmatter.pubDate} tags={[post.frontmatter.genre]} description={post.frontmatter.description} bookAuthor={post.frontmatter.bookAuthor} index={index} />
+      <BlogPost url={post.url} title={post.frontmatter.title} pubDate={post.frontmatter.pubDate} tags={[post.frontmatter.genre]} description={post.frontmatter.description} bookAuthor={post.frontmatter.bookAuthor} coverUrl={post.frontmatter.coverUrl} coverPath={post.frontmatter.coverPath} coverAlt={post.frontmatter.coverAlt} index={index} />
     ))}
   </ul>
  </section>

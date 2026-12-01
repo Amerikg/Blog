@@ -1,3 +1,5 @@
+import DOMPurify from 'dompurify';
+import { marked } from 'marked';
 import { bucket, safeUrl, validateImage } from './covers.js';
 
 const sections = [
@@ -40,6 +42,15 @@ function extractOpinion(body) {
   return { text: body, converted: false };
 }
 
+const opinionSanitizer = {
+  ALLOWED_TAGS: ['p', 'br', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'span', 'strong', 'b', 'em', 'i', 'del', 's', 'blockquote', 'ul', 'ol', 'li', 'a', 'img', 'hr', 'pre', 'code'],
+  ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'width', 'height'],
+};
+
+function cleanOpinion(html) {
+  return DOMPurify.sanitize(html, opinionSanitizer);
+}
+
 export function setupReviews(root, supabase) {
   const list = root.querySelector('[data-review-list]');
   const status = root.querySelector('[data-review-status]');
@@ -53,6 +64,7 @@ export function setupReviews(root, supabase) {
   const imagesContainer = root.querySelector('[data-context-images]');
   const preview = root.querySelector('[data-review-preview]');
   const previewButton = root.querySelector('[data-review-preview-button]');
+  const opinion = root.querySelector('#review-opinion');
   const isEditor = root.hasAttribute('data-admin-editor');
   const requestedId = new URLSearchParams(location.search).get('id');
   let contextImages = [];
@@ -62,19 +74,21 @@ export function setupReviews(root, supabase) {
   let request = 0;
   let editing = null;
   let initialOpinion = '';
+  let opinionSelection = null;
 
   function clearPreview() {
     previewRequest++;
     previewUrls.forEach((url) => URL.revokeObjectURL(url));
     previewUrls = [];
     preview.hidden = true;
-    root.querySelector('[data-preview-cover]').replaceChildren();
-    root.querySelector('[data-preview-images]').replaceChildren();
+    root.querySelector('[data-preview-story]').replaceChildren();
   }
 
   function reset() {
     if (!form) return;
     form.reset();
+    opinion.replaceChildren();
+    opinionSelection = null;
     form.elements.id.value = '';
     formTitle.textContent = 'Nueva reseña';
     formError.textContent = '';
@@ -146,6 +160,10 @@ export function setupReviews(root, supabase) {
 
   function setBusy(busy) {
     form?.querySelectorAll('input, textarea, button').forEach((control) => { control.disabled = busy; });
+    if (opinion) {
+      opinion.contentEditable = String(!busy);
+      opinion.setAttribute('aria-disabled', String(busy));
+    }
     list?.querySelectorAll('button').forEach((control) => { control.disabled = busy; });
     if (create) create.disabled = busy;
   }
@@ -187,12 +205,13 @@ export function setupReviews(root, supabase) {
         }
       }).trim();
     }
-    form.elements.opinion.value = opinion;
-    initialOpinion = form.elements.opinion.value;
+    const opinionEditor = root.querySelector('#review-opinion');
+    opinionEditor.innerHTML = cleanOpinion(marked.parse(opinion));
+    initialOpinion = opinionEditor.innerHTML;
     renderImages();
     formTitle.textContent = 'Editar reseña';
     notice.textContent = review.published
-      ? 'Esta reseña está publicada en la base de datos. Los cambios pueden ser visibles mediante la API pública.'
+      ? 'Esta reseña está publicada. Los cambios guardados aparecerán al actualizar el sitio.'
       : 'Este borrador no es público.';
     if (extracted.converted) notice.textContent += ' Al guardar, solo se conservará la opinión en el contenido de la reseña; las demás secciones se quitarán.';
     editor.hidden = false;
@@ -254,6 +273,31 @@ export function setupReviews(root, supabase) {
       editButton.addEventListener('click', () => { location.assign(`/admin/resena-formulario?id=${encodeURIComponent(review.id)}`); });
       actions.append(editButton);
       if (!review.published) {
+        const publishButton = document.createElement('button');
+        publishButton.type = 'button';
+        publishButton.className = 'admin-card-button';
+        publishButton.textContent = 'Publicar';
+        publishButton.setAttribute('aria-label', `Publicar reseña de ${review.title}`);
+        publishButton.addEventListener('click', async () => {
+          if (!window.confirm(`¿Publicar «${review.title}»? Aparecerá en el sitio al actualizar la página.`)) return;
+          setBusy(true);
+          status.textContent = 'Publicando reseña…';
+          try {
+            const { data: published, error } = await supabase.rpc('blog_set_review_published', {
+              review_uuid: review.id,
+              should_publish: true,
+            });
+            if (error) throw error;
+            if (published !== true) throw new Error('La reseña no pudo publicarse.');
+            if (await load()) status.textContent = 'Reseña publicada. Ya puedes verla al actualizar el sitio.';
+          } catch (error) {
+            console.error('Error al publicar reseña:', error);
+            status.textContent = `No se pudo publicar la reseña: ${error.message || 'vuelve a intentar.'}`;
+          } finally {
+            setBusy(false);
+          }
+        });
+        actions.append(publishButton);
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
         deleteButton.className = 'admin-card-button admin-card-button-secondary';
@@ -279,6 +323,32 @@ export function setupReviews(root, supabase) {
           }
         });
         actions.append(deleteButton);
+      } else {
+        const unpublishButton = document.createElement('button');
+        unpublishButton.type = 'button';
+        unpublishButton.className = 'admin-card-button admin-card-button-secondary';
+        unpublishButton.textContent = 'Retirar';
+        unpublishButton.setAttribute('aria-label', `Retirar reseña de ${review.title}`);
+        unpublishButton.addEventListener('click', async () => {
+          if (!window.confirm(`¿Retirar «${review.title}»? Dejará de aparecer al actualizar el sitio.`)) return;
+          setBusy(true);
+          status.textContent = 'Retirando reseña…';
+          try {
+            const { data: published, error } = await supabase.rpc('blog_set_review_published', {
+              review_uuid: review.id,
+              should_publish: false,
+            });
+            if (error) throw error;
+            if (published !== false) throw new Error('La reseña no pudo retirarse.');
+            if (await load()) status.textContent = 'Reseña retirada. Dejará de aparecer al actualizar el sitio.';
+          } catch (error) {
+            console.error('Error al retirar reseña:', error);
+            status.textContent = `No se pudo retirar la reseña: ${error.message || 'vuelve a intentar.'}`;
+          } finally {
+            setBusy(false);
+          }
+        });
+        actions.append(unpublishButton);
       }
       card.append(info, actions);
       list.append(card);
@@ -287,6 +357,50 @@ export function setupReviews(root, supabase) {
   }
 
   create?.addEventListener('click', () => { location.assign('/admin/resena-formulario'); });
+  if (form) {
+    const rememberSelection = () => {
+      const selection = window.getSelection();
+      if (selection.rangeCount && opinion.contains(selection.anchorNode) && opinion.contains(selection.focusNode)) {
+        opinionSelection = selection.getRangeAt(0).cloneRange();
+      }
+    };
+    const runCommand = (command, value = null) => {
+      opinion.focus();
+      if (opinionSelection && opinion.contains(opinionSelection.commonAncestorContainer)) {
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(opinionSelection);
+      }
+      if (!document.execCommand(command, false, value)) {
+        formError.textContent = 'No se pudo aplicar el formato. Inténtalo de nuevo en el texto.';
+        return;
+      }
+      formError.textContent = '';
+      rememberSelection();
+    };
+    const commands = { bold: 'bold', italic: 'italic', bullets: 'insertUnorderedList', numbered: 'insertOrderedList' };
+    document.addEventListener('selectionchange', rememberSelection);
+    root.querySelectorAll('[data-review-format]').forEach((button) => {
+      button.addEventListener('mousedown', (event) => event.preventDefault());
+      button.addEventListener('click', () => runCommand(commands[button.dataset.reviewFormat]));
+    });
+    root.querySelectorAll('[data-review-emoji]').forEach((button) => {
+      button.addEventListener('click', () => {
+        button.closest('details').open = false;
+        runCommand('insertText', button.dataset.reviewEmoji);
+      });
+    });
+    opinion.addEventListener('paste', (event) => {
+      event.preventDefault();
+      rememberSelection();
+      const html = event.clipboardData.getData('text/html');
+      if (html) {
+        runCommand('insertHTML', cleanOpinion(html));
+      } else {
+        runCommand('insertText', event.clipboardData.getData('text/plain'));
+      }
+    });
+  }
   root.querySelector('[data-context-add]')?.addEventListener('click', () => {
     contextImages.push({ url: '', path: null, alt: '', file: null });
     renderImages();
@@ -301,10 +415,9 @@ export function setupReviews(root, supabase) {
       ? `de ${form.elements.bookAuthor.value.trim()}` : 'Autor o autora';
     root.querySelector('[data-preview-genre]').textContent = form.elements.genre.value.trim() || 'Reseña';
     root.querySelector('[data-preview-description]').textContent = form.elements.description.value;
-    root.querySelector('[data-preview-opinion]').textContent = form.elements.opinion.value;
-    const coverTarget = root.querySelector('[data-preview-cover]');
-    const imagesTarget = root.querySelector('[data-preview-images]');
-    async function addImage(target, item, alt) {
+    const story = root.querySelector('[data-preview-story]');
+    const imageItems = contextImages.filter((item) => item.file || item.url.trim() || item.path);
+    async function addImage(target, item, alt, index) {
       let url;
       if (item.file) {
         await validateImage(item.file);
@@ -325,24 +438,32 @@ export function setupReviews(root, supabase) {
       if (current !== previewRequest) return;
       const img = document.createElement('img');
       img.alt = alt;
+      const figure = document.createElement('figure');
+      figure.className = `preview-context-image${index % 2 === 1 ? ' preview-context-image-left' : ''}`;
+      figure.append(img);
       img.addEventListener('error', () => {
         if (current !== previewRequest) return;
-        img.remove();
+        figure.remove();
         formError.textContent = 'No se pudo mostrar una imagen de la vista previa. Revisa el enlace o archivo.';
       });
       img.src = url;
-      target.append(img);
+      target.append(figure);
     }
     try {
-      const coverFile = form.elements.coverFile.files[0];
-      const coverUrl = form.elements.cover.value.trim();
-      const coverPath = !form.elements.removeCover.checked && !coverUrl ? editing?.cover_path : null;
-      if (coverFile || (!form.elements.removeCover.checked && (coverUrl || coverPath))) {
-        await addImage(coverTarget, { file: coverFile, url: coverUrl, path: coverPath }, 'Portada del libro');
-      } else {
-        coverTarget.textContent = 'Sin portada';
+      for (let index = 0; index < imageItems.length; index++) {
+        await addImage(story, imageItems[index], imageItems[index].alt.trim() || 'Imagen de contexto', index);
+        if (current !== previewRequest) return;
       }
-      for (const item of contextImages) await addImage(imagesTarget, item, item.alt.trim() || 'Imagen de contexto');
+      const text = document.createElement('div');
+      text.className = 'preview-story-text';
+      text.innerHTML = cleanOpinion(opinion.innerHTML);
+      story.append(text);
+      if (!opinion.textContent.trim() && !opinion.querySelector('img')) {
+        const empty = document.createElement('p');
+        empty.className = 'reading-help';
+        empty.textContent = 'Aún no hay texto para mostrar.';
+        text.append(empty);
+      }
       if (current === previewRequest) preview.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (error) {
       if (current !== previewRequest) return;
@@ -382,8 +503,9 @@ export function setupReviews(root, supabase) {
         }
       }
       const extracted = editing ? extractOpinion(editing.body_markdown) : null;
-      const body = editing && !extracted.converted && form.elements.opinion.value === initialOpinion
-        ? editing.body_markdown : form.elements.opinion.value;
+      const body = editing && opinion.innerHTML === initialOpinion
+        ? (extracted.converted ? extracted.text : editing.body_markdown)
+        : opinion.innerHTML ? `<div>\n${cleanOpinion(opinion.innerHTML)}\n</div>` : '';
       for (const image of contextImages) {
         if (!image.alt.trim()) throw new Error('Agrega una descripción para cada imagen de contexto.');
         if (!image.file && !image.url.trim() && !image.path) throw new Error('Agrega un enlace o archivo para cada imagen de contexto.');

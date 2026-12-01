@@ -1,11 +1,13 @@
 ---
-const { title, url, pubDate, tags = [], description, index = 0, bookAuthor } = Astro.props;
+const { title, url, pubDate, tags = [], description, index = 0, bookAuthor, coverUrl, coverPath, coverAlt } = Astro.props;
+const coverSrc = coverUrl || (coverPath ? `/api/review-image/${coverPath.slice('covers/'.length)}` : null);
 const colors = ['sand', 'sage', 'rose'];
 const genre = tags[0] ?? 'Lectura';
 ---
 <li class="review-card" data-review-genre={genre}>
   <a href={url} class="review-card-link">
-    <div class:list={['review-card-art', colors[index % colors.length]]}>
+    <div class:list={['review-card-art', colors[index % colors.length], { 'has-cover': coverSrc }]}>
+      {coverSrc && <img class="review-card-cover" src={coverSrc} alt={coverAlt || `Portada de ${title}`} loading="lazy" />}
       <span class="review-number">{String(index + 1).padStart(2, '0')}</span>
       <span class="review-art-genre">{genre}<span aria-hidden="true">●</span></span>
     </div>
