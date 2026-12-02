@@ -1,7 +1,9 @@
 import { createPublicReviewsClient, fetchPublishedReviews } from './published-reviews.js';
 
 export function publicReviewsClient() {
-  return createPublicReviewsClient(import.meta.env.PUBLIC_SUPABASE_URL, import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
+  const url = import.meta.env.PUBLIC_SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL;
+  const key = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || process.env.PUBLIC_SUPABASE_ANON_KEY;
+  return createPublicReviewsClient(url, key);
 }
 
 export async function getPosts() {
