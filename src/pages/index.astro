@@ -40,7 +40,7 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
     </div>
     <ul class="review-grid">
       {recentReads.map((post, index) => (
-        <BlogPost url={post.url} title={post.frontmatter.title} pubDate={post.frontmatter.pubDate} tags={[post.frontmatter.genre]} description={post.frontmatter.description} bookAuthor={post.frontmatter.bookAuthor} coverUrl={post.frontmatter.coverUrl} coverPath={post.frontmatter.coverPath} coverAlt={post.frontmatter.coverAlt} index={index} />
+        <BlogPost url={post.url} title={post.frontmatter.title} readEnd={post.frontmatter.readEnd} tags={[post.frontmatter.genre]} description={post.frontmatter.description} bookAuthor={post.frontmatter.bookAuthor} series={post.frontmatter.series} coverUrl={post.frontmatter.coverUrl} coverPath={post.frontmatter.coverPath} coverAlt={post.frontmatter.coverAlt} index={index} />
       ))}
     </ul>
     {recentReads.length === 0 && <p class="mt-8">Todavía no hay reseñas publicadas.</p>}

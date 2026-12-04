@@ -28,6 +28,7 @@ function toPost(review) {
     frontmatter: {
       title: review.title,
       bookAuthor: review.book_author,
+      series: review.series,
       author: review.author,
       description: review.description,
       genre: review.genre,

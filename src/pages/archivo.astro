@@ -10,7 +10,7 @@ const { allPosts, allYears } = await getPosts();
       <p>Las reseñas publicadas, ordenadas por año. Un registro para volver, descubrir y seguir leyendo.</p>
     </header>
     {allYears.map((year) => {
-      const posts = allPosts.filter((post) => new Date(post.frontmatter.pubDate).getUTCFullYear() === year);
+      const posts = allPosts.filter((post) => new Date(post.frontmatter.readEnd).getUTCFullYear() === year);
       return (
         <section class="archive-year" id={`year-${year}`}>
           <h2>{year}</h2>

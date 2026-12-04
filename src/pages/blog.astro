@@ -1,22 +1,57 @@
 ---
+// Importa la plantilla general que aporta la cabecera, el pie y los estilos.
 import BaseLayout from '../layouts/BaseLayout.astro';
+// Importa el componente que dibuja una tarjeta individual de reseña.
 import BlogPost from '../components/BlogPost.astro';
+// Importa la función que consulta las reseñas publicadas y las prepara para la página.
 import { getPosts } from '../utils/posts.js';
 
+// Espera a que termine la consulta y guarda todas las reseñas en allPosts.
 const { allPosts } = await getPosts();
+// Define el texto que aparecerá como título de la pestaña del navegador.
 const pageTitle = "Reseñas | Amerik's Reading Corner";
 ---
+<!-- Usa la plantilla general y le pasa el título de esta página. -->
 <BaseLayout pageTitle={pageTitle}>
- <section class="inner-page">
+ <!-- Agrupa el contenido de la página y activa el buscador asociado a data-reviews-browser. -->
+ <section class="inner-page reviews-browser" data-reviews-browser>
+  <!-- Encabezado que presenta el tema de la página. -->
   <header class="inner-heading">
+    <!-- Muestra una frase pequeña y el título principal de la página. -->
     <div><p class="eyebrow">El diario de lectura</p><h1>Todas las reseñas</h1></div>
+    <!-- Explica qué contiene la lista y cómo está ordenada. -->
     <p>Opiniones y notas de las historias que he leído, ordenadas de la más reciente a la más antigua.</p>
   </header>
-  <ul class="review-grid">
-    {allPosts.map((post, index) => (
-      <BlogPost url={post.url} title={post.frontmatter.title} pubDate={post.frontmatter.pubDate} tags={[post.frontmatter.genre]} description={post.frontmatter.description} bookAuthor={post.frontmatter.bookAuthor} coverUrl={post.frontmatter.coverUrl} coverPath={post.frontmatter.coverPath} coverAlt={post.frontmatter.coverAlt} index={index} />
+  <!-- Controles del buscador; JavaScript los muestra cuando está listo. -->
+  <div class="reviews-toolbar" data-reviews-controls hidden>
+    <!-- Asocia el texto de ayuda con el campo de búsqueda que tiene el mismo id. -->
+    <label class="reviews-search" for="reviews-search">
+      <!-- Nombre visible del campo para las personas que usan tecnologías de asistencia. -->
+      <span class="stat-label">Buscar reseñas</span>
+      <!-- Permite buscar por título o autor; autocomplete evita sugerencias anteriores del navegador. -->
+      <input id="reviews-search" type="search" placeholder="Título o autor" autocomplete="off" />
+    </label>
+  </div>
+  <!-- JavaScript escribirá aquí cuántas reseñas coinciden con la búsqueda. -->
+  <p class="reviews-count" data-reviews-count aria-live="polite"></p>
+  <!-- Lista semántica que contendrá las tarjetas de todas las reseñas. -->
+  <ul id="reviews-list" class="review-grid reviews-list-view" data-reviews-list>
+    <!-- Recorre allPosts: crea una tarjeta BlogPost por cada reseña y le pasa sus datos. -->
+    {allPosts.sort((a, b) => a.frontmatter.bookAuthor.localeCompare(b.frontmatter.bookAuthor))
+    .map((post, index) => (
+      // index indica la posición de la reseña y se usa para numerar/estilizar la tarjeta.
+      <BlogPost url={post.url} title={post.frontmatter.title} readEnd={post.frontmatter.readEnd} tags={[post.frontmatter.genre]} description={post.frontmatter.description} bookAuthor={post.frontmatter.bookAuthor} series={post.frontmatter.series} coverUrl={post.frontmatter.coverUrl} coverPath={post.frontmatter.coverPath} coverAlt={post.frontmatter.coverAlt} index={index} />
     ))}
   </ul>
+  <!-- JavaScript mostrará este aviso cuando una búsqueda no encuentre resultados. -->
+  <p class="reviews-empty" data-reviews-empty hidden>No se encontraron reseñas para esta búsqueda.</p>
+  <!-- Si la lista está vacía, informa que todavía no se han publicado reseñas. -->
   {allPosts.length === 0 && <p class="mt-8">Todavía no hay reseñas publicadas.</p>}
  </section>
+ <!-- Carga el JavaScript que permite filtrar las tarjetas mientras se escribe. -->
+ <script>
+   // La ruta es relativa a este archivo, dentro de src/pages.
+   import '../scripts/reviews-browser.js';
+ </script>
+<!-- Cierra la plantilla general que envuelve el contenido de esta página. -->
 </BaseLayout>

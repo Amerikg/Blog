@@ -20,8 +20,8 @@ const scores = [
   { label: 'Picante', value: frontmatter.spice, path: 'M12 3 C13 7 10 8 10 11 C9 10 8.5 9 8.5 8 C6 10 5 12.5 5.5 15.5 a6.5 6.5 0 0 0 13 0 C18.5 10.5 15 8 12 3Z' }
 ];
 for (const { label, value } of scores) {
-  if (value != null && (!Number.isInteger(value) || value < 0 || value > 5)) {
-    throw new Error(`${frontmatter.title}: ${label} debe ser un número entero entre 0 y 5.`);
+  if (value != null && (!Number.isInteger(value * (label === 'Estrellas' ? 2 : 1)) || value < 0 || value > 5)) {
+    throw new Error(`${frontmatter.title}: ${label} tiene una puntuación inválida.`);
   }
 }
 ---
@@ -34,11 +34,12 @@ for (const { label, value } of scores) {
           <p class="eyebrow">Reseña · {frontmatter.genre}</p>
           <h1>{bookTitle}</h1>
           {frontmatter.bookAuthor && <p class="review-author">de {frontmatter.bookAuthor}</p>}
+          {frontmatter.series && <p class="review-series">Serie: {frontmatter.series}</p>}
         </div>
         {frontmatter.rating != null && (
           <div class="review-rating">
             <span class="stat-label">Calificación</span>
-            <span class="rating-stars" aria-hidden="true">{Array.from({ length: 5 }, (_, index) => <span class:list={{ filled: index < frontmatter.rating }}>★</span>)}</span>
+            <span class="rating-stars" aria-hidden="true">{Array.from({ length: 5 }, (_, index) => <span class:list={{ filled: index + 1 <= frontmatter.rating, half: index + 0.5 === frontmatter.rating }}>★</span>)}</span>
             <span>{frontmatter.rating} de 5</span>
           </div>
         )}
@@ -63,7 +64,7 @@ for (const { label, value } of scores) {
               <dd>
                 <span class="emotional-icons" role="img" aria-label={value != null ? `${value} de 5` : 'Sin registrar'}>
                   {Array.from({ length: 5 }, (_, index) => (
-                    <svg class:list={{ filled: value != null && index < value }} aria-hidden="true" viewBox="0 0 24 24"><path d={path} stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" /></svg>
+                    <svg class:list={{ filled: value != null && index + 1 <= value }} aria-hidden="true" viewBox="0 0 24 24"><path d={path} stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />{value != null && index + 0.5 === value && <path class="half-fill" d={path} />}</svg>
                   ))}
                 </span>
                 {value == null && <span class="score-unavailable">Sin registrar</span>}

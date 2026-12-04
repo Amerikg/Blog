@@ -6,13 +6,14 @@
     <input type="hidden" name="id" />
     <label>Título del libro <input name="title" required maxlength="300" /></label>
     <label>Autor o autora del libro <input name="bookAuthor" required maxlength="300" /></label>
+    <label>Serie o saga <input name="series" maxlength="300" /></label>
     <label>Género <input name="genre" maxlength="300" /></label>
     <label>Número de páginas <input name="pageCount" type="number" min="1" max="2147483647" step="1" /></label>
     <label>Descripción breve <textarea name="description" rows="3" maxlength="5000"></textarea></label>
     <label>Fecha de inicio <input type="date" name="readStart" /></label>
     <label>Fecha de finalización <input type="date" name="readEnd" /></label>
     <div class="review-ratings">
-      <label>Estrellas (0 a 5) <input name="rating" type="number" min="0" max="5" step="1" /></label>
+      <label>Estrellas (0 a 5, admite medias estrellas) <input name="rating" type="number" min="0" max="5" step="0.5" /></label>
       <label>Lágrimas (0 a 5) <input name="tears" type="number" min="0" max="5" step="1" /></label>
       <label>Picante (0 a 5) <input name="spice" type="number" min="0" max="5" step="1" /></label>
     </div>
@@ -64,6 +65,7 @@
         <p class="eyebrow" data-preview-genre></p>
         <h4 data-preview-title></h4>
         <p class="preview-author" data-preview-author></p>
+        <p class="preview-series" data-preview-series hidden></p>
       </header>
       <div class="preview-content">
         <p class="preview-description" data-preview-description></p>

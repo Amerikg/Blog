@@ -113,6 +113,33 @@ y la interfaz se probó también con respuestas simuladas.
 
 ## Gestión de reseñas
 
+Para buscar una portada en Open Library para una reseña sin portada, configura
+`SUPABASE_SERVICE_ROLE_KEY` en el `.env` local y ejecuta
+`npm run covers -- UUID-DE-RESEÑA` con Node 22.9 o posterior. El UUID es el campo
+`id` de `blog_reviews`. El script usa `PUBLIC_SUPABASE_URL` o `SUPABASE_URL`.
+La clave de servicio permite saltarse las políticas de seguridad: no la compartas
+ni la configures en el navegador o Netlify.
+
+Se envían a Open Library el título y autor de la reseña seleccionada, incluso si
+es un borrador. El script busca una sola reseña por ejecución, exige coincidencia
+de título y autor y no reemplaza portadas existentes. Guarda un enlace al tamaño
+grande de Open Library, no un archivo en el bucket: los visitantes cargarán la
+imagen desde Open Library. La edición y la resolución disponibles pueden variar;
+revisa el resultado y respeta las [reglas de uso de su API](https://openlibrary.org/developers/api)
+y de [portadas](https://openlibrary.org/dev/docs/api/covers).
+
+Para admitir medias estrellas en la calificación, ejecuta primero
+`migrations/20261202100000_half_star_ratings.sql` en el editor SQL de Supabase
+y despliega la versión actualizada del sitio. El script
+`import_reading_2025.sql` importa los libros terminados del registro de 2025
+como borradores; omite los que ya tengan una reseña con el mismo título y autor.
+
+Para guardar y mostrar la serie o saga, ejecuta después
+`migrations/20261202110000_review_series.sql` y despliega la versión actualizada.
+Si ya importaste lecturas de 2026 con el script anterior, la migración conserva
+las series que estaban en `extra_frontmatter`. Después puedes ejecutar
+`import_reading_2026.sql` para importar los libros terminados que aún falten.
+
 En `/admin/resenas` se pueden crear borradores independientes, editar los
 borradores generados al terminar una lectura y eliminar borradores tras confirmar.
 Los formularios para crear y editar lecturas y reseñas se abren en páginas
@@ -132,6 +159,11 @@ política de Storage. La vista previa muestra el contenido del editor visual. La
 edición comprueba la última actualización para evitar sobrescribir cambios de
 otra sesión. Las imágenes sustituidas o eliminadas pueden quedar sin uso en
 Storage y requieren revisión y limpieza manual.
+
+Ejecuta `migrations/20261204150000_published_cover_metadata.sql` después de la
+política de imágenes publicadas. Permite consultar los metadatos necesarios para
+descargar únicamente las imágenes asociadas a reseñas publicadas, sin habilitar
+el listado del bucket ni el acceso a borradores.
 
 El panel permite publicar y retirar reseñas. Las cinco reseñas Markdown existentes se
 importaron como borradores mediante `import_existing_reviews.sql` y se verificaron

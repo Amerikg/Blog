@@ -7,7 +7,8 @@
     "build": "node scripts/run-astro.mjs build",
     "test": "node --test tests/*.test.js",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "covers": "node --env-file-if-exists=.env src/scripts/import-book-covers.js"
   },
   "dependencies": {
     "@astrojs/netlify": "6.2.3",

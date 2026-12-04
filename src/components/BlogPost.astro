@@ -1,23 +1,29 @@
 ---
-const { title, url, pubDate, tags = [], description, index = 0, bookAuthor, coverUrl, coverPath, coverAlt } = Astro.props;
-const coverSrc = coverUrl || (coverPath ? `/api/review-image/${coverPath.slice('covers/'.length)}` : null);
+const { title, url, readEnd, tags = [], description, index = 0, bookAuthor, series, coverUrl, coverPath, coverAlt } = Astro.props;
+const coverSrc =
+  coverUrl ||
+  (coverPath
+    ? `/api/review-image/${coverPath}`
+    : null);
 const colors = ['sand', 'sage', 'rose'];
 const genre = tags[0] ?? 'Lectura';
 ---
-<li class="review-card" data-review-genre={genre}>
+<li class="review-card" data-review-genre={genre} data-review-title={title} data-review-author={bookAuthor ?? ''}>
   <a href={url} class="review-card-link">
     <div class:list={['review-card-art', colors[index % colors.length], { 'has-cover': coverSrc }]}>
       {coverSrc && <img class="review-card-cover" src={coverSrc} alt={coverAlt || `Portada de ${title}`} loading="lazy" />}
+      {!coverSrc && <span class="review-no-cover">Sin portada</span>}
       <span class="review-number">{String(index + 1).padStart(2, '0')}</span>
       <span class="review-art-genre">{genre}<span aria-hidden="true">●</span></span>
     </div>
     <div class="review-card-body">
       <p class="eyebrow">{genre}</p>
       <h3>{title}</h3>
+      {series && <p class="review-card-series">Serie: {series}</p>}
       {description && <p class="review-description">{description}</p>}
       <div class="review-meta">
         <span>{bookAuthor ?? 'Amerik'}</span>
-        {pubDate && <time datetime={new Date(pubDate).toISOString()}>{new Date(pubDate).toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })}</time>}
+        {readEnd && <time datetime={readEnd} title="Fecha de finalización">{new Date(readEnd).toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })}</time>}
       </div>
     </div>
   </a>

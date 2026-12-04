@@ -32,18 +32,19 @@ const scores = [
           <p class="eyebrow">Reseña · {frontmatter.genre}</p>
           <h1>{frontmatter.title}</h1>
           {frontmatter.bookAuthor && <p class="review-author">de {frontmatter.bookAuthor}</p>}
+          {frontmatter.series && <p class="review-series">Serie: {frontmatter.series}</p>}
         </div>
         {frontmatter.rating != null && (
           <div class="review-rating">
             <span class="stat-label">Calificación</span>
-            <span class="rating-stars" aria-hidden="true">{Array.from({ length: 5 }, (_, index) => <span class:list={{ filled: index < frontmatter.rating }}>★</span>)}</span>
+            <span class="rating-stars" aria-hidden="true">{Array.from({ length: 5 }, (_, index) => <span class:list={{ filled: index + 1 <= frontmatter.rating, half: index + 0.5 === frontmatter.rating }}>★</span>)}</span>
             <span>{frontmatter.rating} de 5</span>
           </div>
         )}
       </div>
       <div class="review-cover-stage rose">
         {cover
-          ? <img src={cover.url || `/api/review-image/${cover.path.slice('covers/'.length)}`} alt={cover.alt} />
+          ? <img src={cover.url || `/api/review-image/${cover.path}`} alt={cover.alt} />
           : <div class="review-cover-art"><div class="review-cover-inner"><p class="review-cover-genre">{frontmatter.genre}</p><div><h2>{frontmatter.title}</h2><p>{frontmatter.bookAuthor}</p></div></div></div>}
       </div>
     </header>
@@ -57,7 +58,7 @@ const scores = [
               <dd>
                 <span class="emotional-icons" role="img" aria-label={value != null ? `${value} de 5` : 'Sin registrar'}>
                   {Array.from({ length: 5 }, (_, index) => (
-                    <svg class:list={{ filled: value != null && index < value }} aria-hidden="true" viewBox="0 0 24 24"><path d={path} stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" /></svg>
+                    <svg class:list={{ filled: value != null && index + 1 <= value }} aria-hidden="true" viewBox="0 0 24 24"><path d={path} stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />{value != null && index + 0.5 === value && <path class="half-fill" d={path} />}</svg>
                   ))}
                 </span>
                 {value == null && <span class="score-unavailable">Sin registrar</span>}
@@ -75,7 +76,7 @@ const scores = [
         <div class="review-story-content">
           {contextImages.map((image, index) => (
             <figure class:list={['review-context-image', index % 2 === 1 && 'review-context-image-left']}>
-              <img src={image.url || `/api/review-image/${image.path.slice('covers/'.length)}`} alt={image.alt} />
+              <img src={image.url || `/api/review-image/${image.path}`} alt={image.alt} />
             </figure>
           ))}
           {bodyHtml

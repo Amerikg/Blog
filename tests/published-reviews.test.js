@@ -4,7 +4,7 @@ import { createPublicReviewsClient, fetchPublishedReviews } from '../src/utils/p
 
 function review(slug = 'post-1') {
   return {
-    slug, title: 'Un libro', book_author: 'Una autora', author: 'Amerik',
+    slug, title: 'Un libro', book_author: 'Una autora', series: 'Una saga', author: 'Amerik',
     description: 'Descripción', genre: 'Fantasía', tags: ['Fantasía'],
     published_on: '2025-01-18', rating: 4, tears: null, spice: null,
     read_start: null, read_end: null, page_count: null, cover_url: null,
@@ -37,6 +37,7 @@ test('adapta únicamente los campos necesarios para el sitio', async () => {
   const [post] = await fetchPublishedReviews(client);
   assert.equal(post.url, '/posts/post-1');
   assert.equal(post.frontmatter.bookAuthor, 'Una autora');
+  assert.equal(post.frontmatter.series, 'Una saga');
   assert.equal(post.frontmatter.pubDate, '2025-01-18');
   assert.equal(post.bodyMarkdown, 'Opinión');
   assert.equal(JSON.stringify(post).includes('no debe incluirse'), false);

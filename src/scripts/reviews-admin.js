@@ -174,6 +174,7 @@ export function setupReviews(root, supabase) {
     form.elements.id.value = review.id;
     form.elements.title.value = review.title;
     form.elements.bookAuthor.value = review.book_author;
+    form.elements.series.value = review.series ?? '';
     form.elements.genre.value = review.genre;
     form.elements.pageCount.value = review.page_count ?? '';
     form.elements.description.value = review.description;
@@ -222,7 +223,7 @@ export function setupReviews(root, supabase) {
     const current = ++request;
     status.textContent = 'Consultando reseñas…';
     const { data, error } = await supabase.from('blog_reviews')
-      .select('id,title,book_author,genre,page_count,description,read_start,read_end,rating,tears,spice,tags,cover_url,cover_path,body_markdown,extra_frontmatter,published,updated_at')
+      .select('id,title,book_author,series,genre,page_count,description,read_start,read_end,rating,tears,spice,tags,cover_url,cover_path,body_markdown,extra_frontmatter,published,updated_at')
       .order('updated_at', { ascending: false });
     if (current !== request) return false;
     if (error) {
@@ -413,6 +414,10 @@ export function setupReviews(root, supabase) {
     root.querySelector('[data-preview-title]').textContent = form.elements.title.value.trim() || 'Título de la reseña';
     root.querySelector('[data-preview-author]').textContent = form.elements.bookAuthor.value.trim()
       ? `de ${form.elements.bookAuthor.value.trim()}` : 'Autor o autora';
+    const previewSeries = root.querySelector('[data-preview-series]');
+    const series = form.elements.series.value.trim();
+    previewSeries.textContent = series ? `Serie: ${series}` : '';
+    previewSeries.hidden = !series;
     root.querySelector('[data-preview-genre]').textContent = form.elements.genre.value.trim() || 'Reseña';
     root.querySelector('[data-preview-description]').textContent = form.elements.description.value;
     const story = root.querySelector('[data-preview-story]');
@@ -498,8 +503,9 @@ export function setupReviews(root, supabase) {
       for (const name of ['rating', 'tears', 'spice']) {
         const value = form.elements[name].value;
         ratings[name] = value === '' ? null : Number(value);
-        if (ratings[name] !== null && (!Number.isInteger(ratings[name]) || ratings[name] < 0 || ratings[name] > 5)) {
-          throw new Error('Las puntuaciones deben ser números enteros entre 0 y 5.');
+        if (ratings[name] !== null && (ratings[name] < 0 || ratings[name] > 5 ||
+          !Number.isInteger(ratings[name] * (name === 'rating' ? 2 : 1)))) {
+          throw new Error('Las estrellas admiten medias unidades; lágrimas y picante deben ser enteros entre 0 y 5.');
         }
       }
       const extracted = editing ? extractOpinion(editing.body_markdown) : null;
@@ -547,7 +553,7 @@ export function setupReviews(root, supabase) {
         savedImages.push({ ...original, url, path, alt: image.alt.trim() });
       }
       const values = {
-        title, book_author: bookAuthor, genre: form.elements.genre.value.trim(),
+        title, book_author: bookAuthor, series: form.elements.series.value.trim() || null, genre: form.elements.genre.value.trim(),
         page_count: pageCount, description: form.elements.description.value,
         read_start: start, read_end: end, ...ratings,
         cover_url: coverUrl, cover_path: coverPath, body_markdown: body,
